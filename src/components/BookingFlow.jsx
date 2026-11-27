@@ -3,7 +3,7 @@ import { svcById, peso, t12, shortDate, barberName, groupServices } from "../lib
 import { slots, nextDays, isFree, isClosed, pickFreeBarber } from "../lib/slots";
 import { useContent } from "../lib/content";
 import { fetchTaken, createBooking, friendlyError } from "../lib/api";
-import { VerifyEmail } from "./Gates";
+import { VerifyEmail, ASKS_EMAIL_CODE } from "./Gates";
 import { BarberPhoto } from "./Art";
 import QrPass from "./QrPass";
 
@@ -197,9 +197,9 @@ export default function BookingFlow({ preset, onFinish, onStep }) {
             {s.notes && <div><dt>Note</dt><dd>{s.notes}</dd></div>}
             <div className="total"><dt>Total, pay at the shop</dt><dd>{peso(svc?.price ?? 0)}</dd></div>
           </dl>
-          <p className="label">Verify your email</p>
+          {ASKS_EMAIL_CODE && <p className="label">Verify your email</p>}
           {verified ? (
-            <p className="ok-line">✓ {s.email.trim().toLowerCase()} verified</p>
+            ASKS_EMAIL_CODE && <p className="ok-line">✓ {s.email.trim().toLowerCase()} verified</p>
           ) : (
             <VerifyEmail email={s.email.trim().toLowerCase()} onVerified={(email) => set({ verified: email })} />
           )}

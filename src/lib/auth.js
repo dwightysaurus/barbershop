@@ -17,6 +17,24 @@ export async function verifyCode(email, token) {
   return data.session;
 }
 
+// Customer booking without an email code (testing mode)
+export async function signInAnon() {
+  if (!configured) throw new Error("Supabase is not configured");
+  const { data, error } = await supabase.auth.signInAnonymously();
+  if (error) throw error;
+  return data.session;
+}
+
+// Shop staff log in with email + password (user created in Supabase → Authentication → Users)
+export async function signInWithPassword(email, password) {
+  if (!configured) throw new Error("Supabase is not configured");
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+  if (error) throw error;
+  return data.session;
+}
+
+export const isAnon = (session) => !!session?.user?.is_anonymous;
+
 export async function signOut() {
   if (configured) await supabase.auth.signOut();
 }

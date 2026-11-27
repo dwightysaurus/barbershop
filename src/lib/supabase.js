@@ -2,7 +2,13 @@ import { createClient } from "@supabase/supabase-js";
 
 // Values come from the .env file (see .env.example and README).
 const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// The publishable key (sb_publishable_…) or, on older projects, the anon key
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+// Email codes for customers. Off while testing: customers book without a code
+// (Supabase anonymous sign-in). Set VITE_EMAIL_CODES=on in .env once your
+// email sender (SMTP) is set up.
+export const EMAIL_CODES = String(import.meta.env.VITE_EMAIL_CODES || "off").toLowerCase() === "on";
 
 export const configured = Boolean(url && key && !url.includes("YOUR-PROJECT"));
 
@@ -17,6 +23,9 @@ export function friendlyError(error) {
   if (msg === "slot_taken") return "Sorry, that time was just taken. Please pick another.";
   if (!configured || msg === "not_configured") return "The booking system isn't connected yet. Add your Supabase keys to the .env file.";
   if (error.code === "23505" && msg.includes("bookings_slot_unique")) return "Sorry, that slot was just taken. Please pick another time.";
+  if (/anonymous sign-ins are disabled/i.test(msg)) return "Booking without email is turned off in Supabase. Turn on \"Allow anonymous sign-ins\" (README, step 4).";
+  if (/invalid login credentials/i.test(msg)) return "Wrong email or password.";
+  if (/email not confirmed/i.test(msg)) return "This account isn't confirmed. In Supabase, re-create the user with \"Auto Confirm User\" ticked.";
   if (/Bucket not found/i.test(msg)) return "Photo storage isn't set up yet. Run the latest supabase/schema.sql.";
   if (/exceeded the maximum allowed size|Payload too large/i.test(msg)) return "That photo is too large. Try another one.";
   if (error.code === "42501" || msg.includes("row-level security")) return "You don't have permission to do that. Try signing in again.";

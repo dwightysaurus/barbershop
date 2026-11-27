@@ -148,14 +148,21 @@ drop policy if exists "admins read all bookings" on public.bookings;
 drop policy if exists "admins update bookings" on public.bookings;
 
 -- A signed-in customer may only create a Pending booking for themself,
--- for today or later, using the email they verified.
+-- for today or later. See the comments inside for which sign-ins count.
 create policy "customers create own pending bookings"
   on public.bookings for insert to authenticated
   with check (
     user_id = auth.uid()
     and status = 'Pending'
     and date >= (now() at time zone 'Asia/Manila')::date
-    and lower(email) = lower(auth.jwt() ->> 'email')
+    and (
+      -- the email the customer verified with a code…
+      lower(email) = lower(auth.jwt() ->> 'email')
+      -- …or testing mode: booking without email (Supabase anonymous sign-in)
+      or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)
+      -- …or shop staff adding a booking for a walk-in
+      or public.is_admin()
+    )
   );
 
 create policy "customers read own bookings"
